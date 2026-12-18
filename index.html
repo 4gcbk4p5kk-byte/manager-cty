@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Contently Manager">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#16120F">
+    <title>Contently Manager</title>
+    <link rel="icon" type="image/png" href="./icone-manager.png?v=1">
+    <link rel="apple-touch-icon" href="./icone-manager.png?v=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        editorial: ['"Instrument Serif"', 'Georgia', 'serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            --bg-canvas: #EFECE6;
+            --text-primary: #211914;
+            --accent: #3D2B1F;
+            --accent-contrast: #F9F7F3;
+            --glass-surface: rgba(249, 247, 243, 0.85);
+            --glass-pill: rgba(255, 255, 255, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.9);
+        }
+        .dark {
+            --bg-canvas: #16120F;
+            --text-primary: #F5EFE6;
+            --accent: #C9A27E;
+            --accent-contrast: #1A130E;
+            --glass-surface: rgba(34, 28, 24, 0.80);
+            --glass-pill: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.14);
+        }
+        html, body {
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+            max-width: 100vw;
+            touch-action: pan-y;
+            min-height: 100dvh;
+        }
+        body {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .card {
+            background: var(--glass-surface);
+            backdrop-filter: blur(18px) saturate(170%);
+            -webkit-backdrop-filter: blur(18px) saturate(170%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 16px 38px -14px rgba(0, 0, 0, 0.35);
+        }
+        .pill {
+            background: var(--glass-pill);
+            border: 1px solid var(--glass-border);
+        }
+        .accent-bg {
+            background-color: var(--accent);
+            color: var(--accent-contrast);
+        }
+        .accent-text {
+            color: var(--accent);
+        }
+        .accent-ring {
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+        input, select {
+            font-size: 16px;
+            min-height: 44px;
+        }
+        @media (min-width: 768px) {
+            input, select { font-size: 14px; min-height: 40px; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Orbes d'ambiance Sellier -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-28 -left-24 w-[380px] h-[380px] rounded-full blur-[90px]" style="background: rgba(140, 109, 83, 0.25);"></div>
+        <div class="absolute bottom-0 -right-24 w-[420px] h-[420px] rounded-full blur-[100px]" style="background: rgba(201, 162, 126, 0.16);"></div>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- ÉCRAN DE CONNEXION ADMIN (RÉSERVÉ UNIQUEMENT À EMMA)            -->
+    <!-- =============================================================== -->
+    <div id="admin-login-screen" class="relative z-10 min-h-dvh flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-sm flex flex-col gap-4 text-center">
+            <div class="card rounded-[30px] p-6">
+                <div class="w-16 h-16 mx-auto rounded-2xl shadow-lg mb-3 overflow-hidden flex items-center justify-center pill">
+                    <img src="./icone-manager.png?v=1" alt="Contently" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                    <div style="display:none" class="w-full h-full items-center justify-center font-editorial text-3xl accent-text bg-[#E0D4C2]/15">C</div>
+                </div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.26em] opacity-60">Espace Créatrice</p>
+                <h1 class="font-editorial text-4xl mt-0.5">CONTENTLY</h1>
+                <p class="text-xs font-bold accent-text uppercase tracking-[0.18em] mt-1">Manager • Stats sans données privées</p>
+            </div>
+
+            <form id="admin-login-form" class="card rounded-[28px] p-5 flex flex-col gap-3 text-left">
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl pill">
+                    <button type="button" id="tab-admin-login" class="py-2 rounded-xl text-xs font-extrabold accent-bg">Connexion</button>
+                    <button type="button" id="tab-admin-signup" class="py-2 rounded-xl text-xs font-extrabold opacity-70">Créer mon accès</button>
+                </div>
+                <div>
+                    <label for="admin-email" class="text-[10px] font-bold uppercase tracking-wider opacity-65 ml-1">Email créatrice</label>
+                    <input type="email" id="admin-email" required value="emma.balcaen22@gmail.com" readonly class="mt-1 w-full px-3.5 py-2 rounded-2xl pill font-semibold opacity-80 focus:outline-none">
+                </div>
+                <div>
+                    <label for="admin-password" class="text-[10px] font-bold uppercase tracking-wider opacity-65 ml-1">Mot de passe</label>
+                    <input type="password" id="admin-password" required minlength="6" placeholder="Minimum 6 caractères" class="mt-1 w-full px-3.5 py-2 rounded-2xl pill font-semibold focus:outline-none">
+                </div>
+                <div id="admin-confirm-wrap" class="hidden">
+                    <label for="admin-password-confirm" class="text-[10px] font-bold uppercase tracking-wider opacity-65 ml-1">Confirmer le mot de passe</label>
+                    <input type="password" id="admin-password-confirm" minlength="6" placeholder="Répète ton mot de passe" class="mt-1 w-full px-3.5 py-2 rounded-2xl pill font-semibold focus:outline-none">
+                </div>
+                <p id="admin-login-error" class="hidden text-xs font-bold text-rose-400"></p>
+                <p id="admin-login-info" class="hidden text-xs font-bold text-emerald-400"></p>
+                <button type="submit" id="btn-admin-signin" class="w-full py-3 rounded-2xl accent-bg text-sm font-extrabold mt-1">Ouvrir Contently Manager</button>
+                <button type="button" id="btn-admin-reset" class="text-[11px] font-bold accent-text text-center py-1">Mot de passe oublié ?</button>
+                <p class="text-[11px] opacity-60 text-center leading-relaxed">Première visite ? Clique sur <strong>Créer mon accès</strong> ci-dessus pour choisir ton mot de passe Manager.</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- TABLEAU DE BORD CRÉATRICE EN TEMPS RÉEL                         -->
+    <!-- =============================================================== -->
+    <div id="admin-dashboard" class="hidden relative z-10 w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-4 pb-12 flex flex-col gap-4">
+        <!-- En-tête -->
+        <header class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl shadow shrink-0 overflow-hidden flex items-center justify-center pill">
+                    <img src="./icone-manager.png?v=1" alt="Contently" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                    <div style="display:none" class="w-full h-full items-center justify-center font-editorial text-2xl accent-text bg-[#E0D4C2]/15">C</div>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] accent-text">Contently Manager</span>
+                        <span id="live-dot" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">● En direct</span>
+                    </div>
+                    <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight truncate">Activité & Communauté</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-toggle-anon" class="h-10 px-3.5 rounded-full card text-xs font-bold flex items-center gap-1.5">👤 Prénoms</button>
+                <button type="button" id="btn-toggle-theme" class="w-10 h-10 rounded-full card flex items-center justify-center text-sm" title="Clair / Sombre">☀️</button>
+                <button type="button" id="btn-admin-signout" class="h-10 px-3.5 rounded-full bg-rose-500/15 text-rose-400 text-xs font-extrabold">Déconnexion</button>
+            </div>
+        </header>
+
+        <!-- Sélecteur de vue : Général vs Par personne -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="inline-grid grid-cols-2 gap-1 p-1 rounded-full card">
+                <button type="button" id="view-tab-general" class="px-4 py-2 rounded-full text-xs font-extrabold accent-bg transition-all">📊 Vue générale</button>
+                <button type="button" id="view-tab-people" class="px-4 py-2 rounded-full text-xs font-extrabold opacity-75 transition-all">👥 Par personne <span id="people-tab-badge" class="ml-1 px-1.5 py-0.5 rounded-full bg-current/15 text-[10px]">0</span></button>
+            </div>
+            <span id="last-refresh-label" class="text-[11px] font-mono opacity-65"></span>
+        </div>
+
+        <!-- Bannière confidentialité -->
+        <div class="pill rounded-2xl px-3.5 py-2.5 text-[11px] opacity-80 flex items-center justify-between gap-2 flex-wrap">
+            <span>🔒 <strong>Zéro donnée personnelle</strong> : compteurs d'activité uniquement (aucun email, téléphone, nom de cheval, montant, note ni message).</span>
+        </div>
+
+        <!-- Erreur permissions Firestore éventuelle -->
+        <div id="rules-warning" class="hidden rounded-2xl p-4 bg-amber-500/15 border border-amber-500/30 text-xs font-semibold leading-relaxed"></div>
+
+        <!-- =========================================================== -->
+        <!-- VUE 1 : ASPECT GÉNÉRAL                                      -->
+        <!-- =========================================================== -->
+        <section id="section-general" class="flex flex-col gap-4">
+            <!-- Bandeau En ligne maintenant -->
+            <div id="online-now-bar" class="card rounded-[24px] p-3.5 flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                    <span class="text-xs font-extrabold">En ligne en ce moment</span>
+                </div>
+                <div id="online-now-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+
+            <!-- 6 Cartes KPI -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+                <div class="card rounded-[24px] p-3.5 flex flex-col gap-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">Utilisateurs</span>
+                    <span id="kpi-users" class="text-2xl sm:text-3xl font-extrabold accent-text">0</span>
+                    <span id="kpi-online" class="text-[10px] font-bold text-emerald-400">0 en ligne</span>
+                </div>
+                <div class="card rounded-[24px] p-3.5 flex flex-col gap-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">Actifs (24h)</span>
+                    <span id="kpi-active-24h" class="text-2xl sm:text-3xl font-extrabold">0</span>
+                    <span id="kpi-active-7d" class="text-[10px] opacity-65">0 cette semaine</span>
+                </div>
+                <div class="card rounded-[24px] p-3.5 flex flex-col gap-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">🐴 Chevaux</span>
+                    <span id="kpi-horses" class="text-2xl sm:text-3xl font-extrabold">0</span>
+                    <span id="kpi-horses-avg" class="text-[10px] opacity-65">0 / compte</span>
+                </div>
+                <div class="card rounded-[24px] p-3.5 flex flex-col gap-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">📅 Séances</span>
+                    <span id="kpi-events" class="text-2xl sm:text-3xl font-extrabold">0</span>
+                    <span id="kpi-events-done" class="text-[10px] opacity-65">0 terminées</span>
+                </div>
+                <div class="card rounded-[24px] p-3.5 flex flex-col gap-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">🏟️ Exercices</span>
+                    <span id="kpi-exercises" class="text-2xl sm:text-3xl font-extrabold">0</span>
+                    <span class="text-[10px] opacity-65">créés sur piste</span>
+                </div>
+                <div class="card rounded-[24px] p-3.5 flex flex-col gap-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">📲 Installée</span>
+                    <span id="kpi-standalone" class="text-2xl sm:text-3xl font-extrabold">0%</span>
+                    <span id="kpi-notifs" class="text-[10px] opacity-65">🔔 0 notifs actives</span>
+                </div>
+            </div>
+
+            <!-- 3 Graphiques de répartition -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div class="card rounded-[26px] p-4 flex flex-col gap-2.5">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider opacity-75">🔄 Versions installées</h2>
+                    <div id="chart-versions" class="flex flex-col gap-2"></div>
+                </div>
+                <div class="card rounded-[26px] p-4 flex flex-col gap-2.5">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider opacity-75">📱 Appareils utilisés</h2>
+                    <div id="chart-devices" class="flex flex-col gap-2"></div>
+                </div>
+                <div class="card rounded-[26px] p-4 flex flex-col gap-2.5">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider opacity-75">🎨 Thèmes préférés</h2>
+                    <div id="chart-themes" class="flex flex-col gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Aperçu rapide des comptes (cliquables vers la fiche individuelle) -->
+            <div class="card rounded-[28px] p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                        <h2 class="text-base font-extrabold">Dernières connexions</h2>
+                        <p class="text-[11px] opacity-65">Clique sur une personne pour ouvrir sa fiche complète</p>
+                    </div>
+                    <button type="button" id="btn-open-all-people" class="px-3.5 py-1.5 rounded-full pill text-xs font-bold accent-text">Voir par personne →</button>
+                </div>
+                <div id="general-recent-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================== -->
+        <!-- VUE 2 : PAR PERSONNE (LISTE + FICHE INDIVIDUELLE DÉTAILLÉE) -->
+        <!-- =========================================================== -->
+        <section id="section-people" class="hidden flex flex-col gap-3.5">
+            <!-- Barre de filtres + recherche + tri -->
+            <div class="card rounded-[24px] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" data-status-filter="all" class="status-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold accent-bg">Tous</button>
+                    <button type="button" data-status-filter="online" class="status-filter-btn px-3 py-1.5 rounded-full text-xs font-bold pill opacity-80">🟢 En ligne</button>
+                    <button type="button" data-status-filter="today" class="status-filter-btn px-3 py-1.5 rounded-full text-xs font-bold pill opacity-80">🟡 24h</button>
+                    <button type="button" data-status-filter="offline" class="status-filter-btn px-3 py-1.5 rounded-full text-xs font-bold pill opacity-80">⚪ Hors-ligne</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="search" id="admin-search" placeholder="Chercher..." class="flex-1 sm:w-44 px-3.5 py-2 rounded-full pill text-xs font-semibold focus:outline-none">
+                    <select id="admin-sort" class="px-3 py-2 rounded-full pill text-xs font-bold focus:outline-none">
+                        <option value="lastActiveAt">Dernière connexion</option>
+                        <option value="horsesCount">Nb de chevaux</option>
+                        <option value="eventsCount">Nb de séances</option>
+                        <option value="exercisesCount">Nb d'exercices</option>
+                        <option value="visitsCount">Nb de visites</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Maître-détail : Liste des personnes + Fiche individuelle -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+                <!-- Colonne gauche : liste cliquable -->
+                <div class="lg:col-span-5 card rounded-[26px] p-3.5 flex flex-col gap-2" id="people-list-panel">
+                    <div class="flex items-center justify-between px-1 pb-1">
+                        <span class="text-xs font-extrabold uppercase tracking-wider opacity-70">Comptes (<span id="people-filtered-count">0</span>)</span>
+                        <span class="text-[10px] opacity-55">Sélectionne un compte</span>
+                    </div>
+                    <div id="people-selector-list" class="flex flex-col gap-2 max-h-[65vh] overflow-y-auto pr-0.5"></div>
+                </div>
+
+                <!-- Colonne droite : Fiche détaillée de la personne sélectionnée -->
+                <div class="lg:col-span-7 card rounded-[28px] p-4 sm:p-5 flex flex-col gap-4" id="person-detail-panel">
+                    <div id="person-detail-content"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const ADMIN_EMAIL = 'emma.balcaen22@gmail.com';
+            const LATEST_VERSION = '1.9.1';
+            const FIREBASE_CONFIG = {
+                apiKey: "AIzaSyAiGMNVE_19YYMjBU8q9SeapVnAFrmWW2g",
+                authDomain: "contently-6ee9c.firebaseapp.com",
+                projectId: "contently-6ee9c",
+                storageBucket: "contently-6ee9c.firebasestorage.app",
+                messagingSenderId: "506174829471",
+                appId: "1:506174829471:web:61dda2f065ab99c9b7c3aa"
+            };
+
+            const THEME_LABELS = {
+                sellier: 'Beige Sellier', ocean: 'Océan', emerald: 'Émeraude', aurora: 'Aurore',
+                rose: 'Rose Quartz', champagne: 'Champagne', bordeaux: 'Bordeaux', navy: 'Marine',
+                sage: 'Sauge', terracotta: 'Terracotta', lavande: 'Lavande', noir: 'Obsidienne'
+            };
+            const SOUND_LABELS = {
+                harpe: 'Harpe Contently', clochette: 'Clochette cristalline', galop: 'Foulées de galop',
+                concours: 'Cloche concours', goutte: 'Goutte zen', silent: 'Silencieux'
+            };
+            const TAB_LABELS = {
+                planning: '📅 Planning', horses: '🐴 Chevaux & Vidéos', exercises: '🏟️ Exercices',
+                health: '💶 Santé & Finances', notes: '📝 Notes', partage: '💬 Salon', account: '👤 Mon Compte'
+            };
+
+            const managerApp = firebase.initializeApp(FIREBASE_CONFIG, 'contently-manager');
+            const auth = managerApp.auth();
+            const db = managerApp.firestore();
+
+            let allStats = [];
+            let unsubStats = null;
+            let anonymousMode = false;
+            let activeView = 'general'; // 'general' | 'people'
+            let statusFilter = 'all';   // 'all' | 'online' | 'today' | 'offline'
+            let selectedUserId = '';
+
+            function escapeHtml(s) {
+                return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            function getUserStatus(u, now) {
+                if (!u || !u.lastActiveAt) return 'offline';
+                const diff = now - u.lastActiveAt;
+                if (diff < 10 * 60 * 1000) return 'online';
+                if (diff < 24 * 3600 * 1000) return 'today';
+                return 'offline';
+            }
+
+            function formatRelative(ts) {
+                if (!ts) return 'Jamais';
+                const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+                if (diffSec < 60) return 'À l\'instant';
+                if (diffSec < 3600) return `Il y a ${Math.floor(diffSec / 60)} min`;
+                if (diffSec < 86400) return `Il y a ${Math.floor(diffSec / 3600)} h`;
+                const days = Math.floor(diffSec / 86400);
+                if (days === 1) return 'Hier';
+                if (days < 30) return `Il y a ${days} j`;
+                return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+            }
+
+            function formatExactDateTime(ts) {
+                if (!ts) return '—';
+                const d = new Date(ts);
+                return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+                    + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function formatShortDate(ts) {
+                if (!ts) return '—';
+                return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+            }
+
+            function getDisplayName(u, idx) {
+                return anonymousMode ? `Cavalier #${idx + 1}` : (u.firstName || `Cavalier #${idx + 1}`);
+            }
+
+            function statusDotHtml(status) {
+                if (status === 'online') return '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" title="En ligne"></span>';
+                if (status === 'today') return '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" title="Actif 24h"></span>';
+                return '<span class="w-2.5 h-2.5 rounded-full bg-current/30 shrink-0" title="Hors-ligne"></span>';
+            }
+
+            function switchView(view) {
+                activeView = view;
+                const isGen = view === 'general';
+                document.getElementById('section-general').classList.toggle('hidden', !isGen);
+                document.getElementById('section-people').classList.toggle('hidden', isGen);
+                document.getElementById('view-tab-general').className = isGen
+                    ? 'px-4 py-2 rounded-full text-xs font-extrabold accent-bg transition-all'
+                    : 'px-4 py-2 rounded-full text-xs font-extrabold opacity-75 transition-all';
+                document.getElementById('view-tab-people').className = !isGen
+                    ? 'px-4 py-2 rounded-full text-xs font-extrabold accent-bg transition-all'
+                    : 'px-4 py-2 rounded-full text-xs font-extrabold opacity-75 transition-all';
+                renderDashboard();
+            }
+
+            function openPersonDetail(userId) {
+                selectedUserId = userId;
+                switchView('people');
+                const panel = document.getElementById('person-detail-panel');
+                if (panel && window.innerWidth < 1024) {
+                    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+
+            function renderBarChart(containerId, countsMap, total, labelMap) {
+                const el = document.getElementById(containerId);
+                const entries = Object.entries(countsMap).sort(function (a, b) { return b[1] - a[1]; });
+                if (!entries.length) {
+                    el.innerHTML = '<p class="text-xs opacity-50">Aucune donnée pour le moment.</p>';
+                    return;
+                }
+                el.innerHTML = entries.slice(0, 6).map(function (pair) {
+                    const key = pair[0];
+                    const count = pair[1];
+                    const pct = total ? Math.round((count / total) * 100) : 0;
+                    const label = (labelMap && labelMap[key]) ? labelMap[key] : key;
+                    return `
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold truncate">${escapeHtml(label)}</span>
+                                <span class="font-mono opacity-75 shrink-0">${count} (${pct}%)</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-current/10 overflow-hidden">
+                                <div class="h-full rounded-full accent-bg" style="width:${Math.max(4, pct)}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderPersonDetail(u, idx, now) {
+                const box = document.getElementById('person-detail-content');
+                if (!u) {
+                    box.innerHTML = `
+                        <div class="py-12 text-center flex flex-col items-center gap-2 opacity-65">
+                            <span class="text-3xl">👥</span>
+                            <p class="text-sm font-bold">Aucun compte sélectionné</p>
+                            <p class="text-xs max-w-xs">Dès qu’un utilisateur ouvre Contently v1.9.1, sélectionne son profil pour afficher toutes ses statistiques d'activité sans aucune donnée personnelle.</p>
+                        </div>
+                    `;
+                    return;
+                }
+                const status = getUserStatus(u, now);
+                const statusBadge = status === 'online'
+                    ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-extrabold">● En ligne maintenant</span>'
+                    : (status === 'today'
+                        ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-extrabold">● Actif aujourd\'hui</span>'
+                        : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-current/10 opacity-75 text-[11px] font-bold">● Hors-ligne</span>');
+
+                const nameLabel = getDisplayName(u, idx);
+                const initial = (nameLabel.trim()[0] || 'C').toUpperCase();
+                const horses = Number(u.horsesCount) || 0;
+                const events = Number(u.eventsCount) || 0;
+                const completed = Number(u.completedEventsCount) || 0;
+                const exercises = Number(u.exercisesCount) || 0;
+                const checklist = Number(u.checklistCount) || 0;
+                const visits = Math.max(1, Number(u.visitsCount) || 1);
+                const isUpToDate = String(u.appVersion || '') === LATEST_VERSION;
+                const themeName = THEME_LABELS[u.theme] || u.theme || 'Beige Sellier';
+                const modeLabel = u.mode === 'dark' ? 'Mode sombre' : 'Mode clair';
+                const soundLabel = SOUND_LABELS[u.notifSound] || 'Harpe Contently';
+                const lastTabLabel = TAB_LABELS[u.lastTab] || '📅 Planning';
+
+                const maxMetric = Math.max(1, horses, events, exercises, checklist);
+                const barRow = function (label, val) {
+                    const pct = Math.round((val / maxMetric) * 100);
+                    return `
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-semibold">${label}</span>
+                                <span class="font-mono font-bold">${val}</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-current/10 overflow-hidden">
+                                <div class="h-full rounded-full accent-bg" style="width:${val ? Math.max(6, pct) : 0}%"></div>
+                            </div>
+                        </div>
+                    `;
+                };
+
+                box.innerHTML = `
+                    <!-- En-tête fiche -->
+                    <div class="flex items-start justify-between gap-3 flex-wrap pb-3 border-b border-current/10">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl accent-bg flex items-center justify-center text-lg font-extrabold shrink-0">${escapeHtml(initial)}</div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-xl font-extrabold truncate">${escapeHtml(nameLabel)}</h3>
+                                    ${statusBadge}
+                                </div>
+                                <p class="text-xs opacity-70 mt-0.5">Dernière connexion : <strong>${escapeHtml(formatRelative(u.lastActiveAt))}</strong> (${escapeHtml(formatExactDateTime(u.lastActiveAt))})</p>
+                                <p class="text-[11px] opacity-55">Membre suivi depuis le ${escapeHtml(formatShortDate(u.createdAt))}</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isUpToDate ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'}">
+                            v${escapeHtml(u.appVersion || '?')} ${isUpToDate ? '• À jour ✓' : '• Ancienne version'}
+                        </span>
+                    </div>
+
+                    <!-- 5 compteurs personnels -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <div class="pill rounded-2xl p-3 flex flex-col gap-0.5">
+                            <span class="text-[10px] font-bold uppercase opacity-60">🐴 Chevaux</span>
+                            <span class="text-2xl font-extrabold accent-text">${horses}</span>
+                        </div>
+                        <div class="pill rounded-2xl p-3 flex flex-col gap-0.5">
+                            <span class="text-[10px] font-bold uppercase opacity-60">📅 Séances</span>
+                            <span class="text-2xl font-extrabold">${events}</span>
+                            <span class="text-[10px] opacity-60">${completed} terminée${completed > 1 ? 's' : ''}</span>
+                        </div>
+                        <div class="pill rounded-2xl p-3 flex flex-col gap-0.5">
+                            <span class="text-[10px] font-bold uppercase opacity-60">🏟️ Exercices</span>
+                            <span class="text-2xl font-extrabold">${exercises}</span>
+                        </div>
+                        <div class="pill rounded-2xl p-3 flex flex-col gap-0.5">
+                            <span class="text-[10px] font-bold uppercase opacity-60">📝 Checklist</span>
+                            <span class="text-2xl font-extrabold">${checklist}</span>
+                        </div>
+                        <div class="pill rounded-2xl p-3 flex flex-col gap-0.5 col-span-2 sm:col-span-1">
+                            <span class="text-[10px] font-bold uppercase opacity-60">🔄 Visites</span>
+                            <span class="text-2xl font-extrabold">${visits}</span>
+                        </div>
+                    </div>
+
+                    <!-- Activité & Configuration -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="pill rounded-2xl p-3.5 flex flex-col gap-2.5">
+                            <h4 class="text-[11px] font-extrabold uppercase tracking-wider opacity-70">📊 Activité sur l'appli</h4>
+                            ${barRow('🐴 Chevaux suivis', horses)}
+                            ${barRow('📅 Séances & RDV', events)}
+                            ${barRow('🏟️ Exercices piste', exercises)}
+                            ${barRow('📝 Éléments matériel', checklist)}
+                            <div class="pt-1.5 mt-0.5 border-t border-current/10 flex items-center justify-between text-xs">
+                                <span class="opacity-70">Dernier onglet ouvert</span>
+                                <span class="font-bold">${escapeHtml(lastTabLabel)}</span>
+                            </div>
+                        </div>
+
+                        <div class="pill rounded-2xl p-3.5 flex flex-col gap-2 text-xs">
+                            <h4 class="text-[11px] font-extrabold uppercase tracking-wider opacity-70 mb-0.5">⚙️ Appareil & Réglages</h4>
+                            <div class="flex items-center justify-between py-1 border-b border-current/10">
+                                <span class="opacity-70">📱 Appareil</span>
+                                <span class="font-bold">${escapeHtml(u.device || 'Web')}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-1 border-b border-current/10">
+                                <span class="opacity-70">📲 Mode d'installation</span>
+                                <span class="font-bold ${u.standalone ? 'text-emerald-400' : ''}">${u.standalone ? 'Écran d\'accueil ✓' : 'Navigateur'}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-1 border-b border-current/10">
+                                <span class="opacity-70">🎨 Thème & Mode</span>
+                                <span class="font-bold">${escapeHtml(themeName)} • ${escapeHtml(modeLabel)}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-1 border-b border-current/10">
+                                <span class="opacity-70">🔔 Notifications</span>
+                                <span class="font-bold ${u.notifEnabled ? 'text-emerald-400' : 'opacity-65'}">${u.notifEnabled ? 'Activées ✓' : 'Non activées'}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-1 border-b border-current/10">
+                                <span class="opacity-70">🎵 Son de notif</span>
+                                <span class="font-bold">${escapeHtml(soundLabel)}</span>
+                            </div>
+                            <div class="flex items-center justify-between py-1">
+                                <span class="opacity-70">💬 Salon d'écurie</span>
+                                <span class="font-bold ${u.hasSalon ? 'text-emerald-400' : 'opacity-65'}">${u.hasSalon ? 'Connecté à un salon ✓' : 'Solo'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] opacity-55 text-center">🔒 Confidentialité respectée : aucun email, numéro, nom de cheval, montant financier, note ou message privé n’est visible.</p>
+                `;
+            }
+
+            function renderDashboard() {
+                const now = Date.now();
+                const totalUsers = allStats.length;
+                const onlineUsers = allStats.filter(function (u) { return getUserStatus(u, now) === 'online'; });
+                const active24h = allStats.filter(function (u) { return u.lastActiveAt && (now - u.lastActiveAt) < 24 * 3600 * 1000; }).length;
+                const active7d = allStats.filter(function (u) { return u.lastActiveAt && (now - u.lastActiveAt) < 7 * 24 * 3600 * 1000; }).length;
+                const totalHorses = allStats.reduce(function (s, u) { return s + (Number(u.horsesCount) || 0); }, 0);
+                const totalEvents = allStats.reduce(function (s, u) { return s + (Number(u.eventsCount) || 0); }, 0);
+                const totalCompleted = allStats.reduce(function (s, u) { return s + (Number(u.completedEventsCount) || 0); }, 0);
+                const totalEx = allStats.reduce(function (s, u) { return s + (Number(u.exercisesCount) || 0); }, 0);
+                const standaloneCount = allStats.filter(function (u) { return u.standalone; }).length;
+                const notifCount = allStats.filter(function (u) { return u.notifEnabled; }).length;
+
+                document.getElementById('people-tab-badge').textContent = String(totalUsers);
+                document.getElementById('kpi-users').textContent = String(totalUsers);
+                document.getElementById('kpi-online').textContent = `${onlineUsers.length} en ligne`;
+                document.getElementById('kpi-active-24h').textContent = String(active24h);
+                document.getElementById('kpi-active-7d').textContent = `${active7d} cette semaine`;
+                document.getElementById('kpi-horses').textContent = String(totalHorses);
+                document.getElementById('kpi-horses-avg').textContent = totalUsers ? `${(totalHorses / totalUsers).toFixed(1).replace('.', ',')} / compte` : '0 / compte';
+                document.getElementById('kpi-events').textContent = String(totalEvents);
+                document.getElementById('kpi-events-done').textContent = `${totalCompleted} terminée${totalCompleted > 1 ? 's' : ''}`;
+                document.getElementById('kpi-exercises').textContent = String(totalEx);
+                document.getElementById('kpi-standalone').textContent = totalUsers ? `${Math.round((standaloneCount / totalUsers) * 100)}%` : '0%';
+                document.getElementById('kpi-notifs').textContent = `🔔 ${notifCount} notif${notifCount > 1 ? 's' : ''} active${notifCount > 1 ? 's' : ''}`;
+                document.getElementById('last-refresh-label').textContent = 'MàJ ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+                // Bandeau En ligne maintenant
+                const onlinePillsEl = document.getElementById('online-now-pills');
+                if (!onlineUsers.length) {
+                    onlinePillsEl.innerHTML = '<span class="text-xs opacity-60">Personne en ligne sur la v1.9.1 à l\'instant</span>';
+                } else {
+                    onlinePillsEl.innerHTML = onlineUsers.map(function (u) {
+                        const idx = allStats.indexOf(u);
+                        return `<button type="button" data-open-person="${escapeHtml(u.id)}" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-extrabold hover:bg-emerald-500/25 transition-colors">● ${escapeHtml(getDisplayName(u, idx))} (${escapeHtml(u.device || 'Web')})</button>`;
+                    }).join('');
+                }
+
+                // 3 graphiques globaux
+                const versionMap = {};
+                const deviceMap = {};
+                const themeMap = {};
+                allStats.forEach(function (u) {
+                    const v = 'v' + (u.appVersion || '?');
+                    versionMap[v] = (versionMap[v] || 0) + 1;
+                    const dev = u.device || 'Autre';
+                    deviceMap[dev] = (deviceMap[dev] || 0) + 1;
+                    const th = u.theme || 'sellier';
+                    themeMap[th] = (themeMap[th] || 0) + 1;
+                });
+                renderBarChart('chart-versions', versionMap, totalUsers, null);
+                renderBarChart('chart-devices', deviceMap, totalUsers, null);
+                renderBarChart('chart-themes', themeMap, totalUsers, THEME_LABELS);
+
+                // Tri par dernière connexion pour la Vue Générale
+                const recentSorted = allStats.slice().sort(function (a, b) {
+                    return (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0);
+                });
+                const genListEl = document.getElementById('general-recent-list');
+                if (!recentSorted.length) {
+                    genListEl.innerHTML = '<p class="md:col-span-2 text-center text-xs opacity-60 py-6">Aucun utilisateur enregistré pour l’instant. Dès que toi ou une amie ouvrez Contently v1.9.1 en étant connectée, la fiche apparaît ici en direct !</p>';
+                } else {
+                    genListEl.innerHTML = recentSorted.slice(0, 8).map(function (u, idx) {
+                        const st = getUserStatus(u, now);
+                        const nameLabel = getDisplayName(u, idx);
+                        return `
+                            <button type="button" data-open-person="${escapeHtml(u.id)}" class="text-left pill rounded-[22px] p-3.5 flex flex-col gap-2 hover:accent-ring transition-all">
+                                <div class="flex items-center justify-between gap-2 w-full">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        ${statusDotHtml(st)}
+                                        <span class="text-sm font-extrabold truncate">${escapeHtml(nameLabel)}</span>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-current/10 shrink-0">v${escapeHtml(u.appVersion || '?')}</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold opacity-70 shrink-0">${escapeHtml(formatRelative(u.lastActiveAt))} →</span>
+                                </div>
+                                <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                                    <span class="px-2.5 py-0.5 rounded-full card font-bold">🐴 ${Number(u.horsesCount) || 0}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full card font-bold">📅 ${Number(u.eventsCount) || 0}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full card font-bold">🏟️ ${Number(u.exercisesCount) || 0}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-current/5 opacity-80">📱 ${escapeHtml(u.device || 'Web')}</span>
+                                </div>
+                            </button>
+                        `;
+                    }).join('');
+                }
+
+                // VUE PAR PERSONNE : filtrage & tri
+                const q = (document.getElementById('admin-search').value || '').trim().toLowerCase();
+                const sortBy = document.getElementById('admin-sort').value || 'lastActiveAt';
+                const sortedPeople = allStats.slice().sort(function (a, b) {
+                    return (Number(b[sortBy]) || 0) - (Number(a[sortBy]) || 0);
+                });
+                const filteredPeople = sortedPeople.filter(function (u, idx) {
+                    const st = getUserStatus(u, now);
+                    if (statusFilter !== 'all' && st !== statusFilter) return false;
+                    if (!q) return true;
+                    const display = getDisplayName(u, idx);
+                    return display.toLowerCase().includes(q)
+                        || (u.device || '').toLowerCase().includes(q)
+                        || ('v' + (u.appVersion || '')).toLowerCase().includes(q);
+                });
+
+                document.getElementById('people-filtered-count').textContent = String(filteredPeople.length);
+                const selListEl = document.getElementById('people-selector-list');
+
+                if (!filteredPeople.length) {
+                    selListEl.innerHTML = '<p class="text-center text-xs opacity-60 py-6">Aucun compte ne correspond à ce filtre.</p>';
+                    renderPersonDetail(null, 0, now);
+                } else {
+                    let chosenIdx = filteredPeople.findIndex(function (u) { return u.id === selectedUserId; });
+                    if (chosenIdx < 0) {
+                        chosenIdx = 0;
+                        selectedUserId = filteredPeople[0].id;
+                    }
+                    selListEl.innerHTML = filteredPeople.map(function (u, idx) {
+                        const st = getUserStatus(u, now);
+                        const isSel = u.id === selectedUserId;
+                        const nameLabel = getDisplayName(u, idx);
+                        return `
+                            <button type="button" data-select-person="${escapeHtml(u.id)}" class="w-full text-left rounded-[20px] p-3 transition-all flex items-center justify-between gap-2 ${isSel ? 'pill accent-ring' : 'bg-current/5 hover:bg-current/10'}">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    ${statusDotHtml(st)}
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-extrabold truncate">${escapeHtml(nameLabel)}</div>
+                                        <div class="text-[11px] opacity-65 truncate">🐴 ${Number(u.horsesCount) || 0} • 📅 ${Number(u.eventsCount) || 0} • 🏟️ ${Number(u.exercisesCount) || 0} • ${escapeHtml(u.device || 'Web')}</div>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-bold opacity-70 shrink-0">${escapeHtml(formatRelative(u.lastActiveAt))}</span>
+                            </button>
+                        `;
+                    }).join('');
+                    renderPersonDetail(filteredPeople[chosenIdx], chosenIdx, now);
+                }
+
+                // Bind clics personnes
+                document.querySelectorAll('[data-open-person]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        openPersonDetail(this.getAttribute('data-open-person'));
+                    });
+                });
+                document.querySelectorAll('[data-select-person]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        selectedUserId = this.getAttribute('data-select-person');
+                        renderDashboard();
+                        if (window.innerWidth < 1024) {
+                            document.getElementById('person-detail-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    });
+                });
+            }
+
+            function startStatsListener() {
+                if (unsubStats) { unsubStats(); unsubStats = null; }
+                const warnEl = document.getElementById('rules-warning');
+                warnEl.classList.add('hidden');
+                unsubStats = db.collection('stats').onSnapshot(function (snap) {
+                    const arr = [];
+                    snap.forEach(function (doc) {
+                        arr.push(Object.assign({ id: doc.id }, doc.data() || {}));
+                    });
+                    allStats = arr;
+                    renderDashboard();
+                }, function (err) {
+                    warnEl.textContent = '⚠️ Accès Firestore en attente des règles de sécurité pour la collection "stats" (' + (err && err.code ? err.code : 'permission') + ').';
+                    warnEl.classList.remove('hidden');
+                });
+            }
+
+            // Rafraîchit les durées relatives ("Il y a 2 min") et le statut "En ligne" toutes les 30s
+            setInterval(function () {
+                if (allStats.length) renderDashboard();
+            }, 30000);
+
+            // Navigation Vue générale / Par personne
+            document.getElementById('view-tab-general').addEventListener('click', function () { switchView('general'); });
+            document.getElementById('view-tab-people').addEventListener('click', function () { switchView('people'); });
+            document.getElementById('btn-open-all-people').addEventListener('click', function () { switchView('people'); });
+
+            document.querySelectorAll('.status-filter-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    statusFilter = this.getAttribute('data-status-filter') || 'all';
+                    document.querySelectorAll('.status-filter-btn').forEach(function (b) {
+                        const active = b.getAttribute('data-status-filter') === statusFilter;
+                        b.className = active
+                            ? 'status-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold accent-bg'
+                            : 'status-filter-btn px-3 py-1.5 rounded-full text-xs font-bold pill opacity-80';
+                    });
+                    renderDashboard();
+                });
+            });
+
+            // Authentification créatrice
+            let authMode = 'login';
+            const tabLoginBtn = document.getElementById('tab-admin-login');
+            const tabSignupBtn = document.getElementById('tab-admin-signup');
+            const confirmWrap = document.getElementById('admin-confirm-wrap');
+            const confirmInput = document.getElementById('admin-password-confirm');
+            const signinBtn = document.getElementById('btn-admin-signin');
+            const resetBtn = document.getElementById('btn-admin-reset');
+            const errEl = document.getElementById('admin-login-error');
+            const infoEl = document.getElementById('admin-login-info');
+
+            function setAuthMode(mode) {
+                authMode = mode;
+                const isSignup = mode === 'signup';
+                tabLoginBtn.className = isSignup ? 'py-2 rounded-xl text-xs font-extrabold opacity-70' : 'py-2 rounded-xl text-xs font-extrabold accent-bg';
+                tabSignupBtn.className = isSignup ? 'py-2 rounded-xl text-xs font-extrabold accent-bg' : 'py-2 rounded-xl text-xs font-extrabold opacity-70';
+                confirmWrap.classList.toggle('hidden', !isSignup);
+                confirmInput.required = isSignup;
+                resetBtn.classList.toggle('hidden', isSignup);
+                signinBtn.textContent = isSignup ? 'Créer mon accès Manager' : 'Ouvrir Contently Manager';
+                errEl.classList.add('hidden');
+                infoEl.classList.add('hidden');
+            }
+            tabLoginBtn.addEventListener('click', function () { setAuthMode('login'); });
+            tabSignupBtn.addEventListener('click', function () { setAuthMode('signup'); });
+
+            resetBtn.addEventListener('click', async function () {
+                errEl.classList.add('hidden');
+                infoEl.classList.add('hidden');
+                try {
+                    await auth.sendPasswordResetEmail(ADMIN_EMAIL);
+                    infoEl.textContent = '✓ Email de réinitialisation envoyé à ' + ADMIN_EMAIL + ' (vérifie tes spams).';
+                    infoEl.classList.remove('hidden');
+                } catch (err) {
+                    errEl.textContent = 'Aucun compte trouvé avec cet email — clique sur « Créer mon accès » juste au-dessus !';
+                    errEl.classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('admin-login-form').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const email = document.getElementById('admin-email').value.trim().toLowerCase();
+                const pwd = document.getElementById('admin-password').value;
+                const pwd2 = confirmInput.value;
+                errEl.classList.add('hidden');
+                infoEl.classList.add('hidden');
+
+                if (email !== ADMIN_EMAIL) {
+                    errEl.textContent = 'Accès refusé : cet espace est réservé au compte créatrice.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (pwd.length < 6) {
+                    errEl.textContent = 'Le mot de passe doit contenir au moins 6 caractères.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                if (authMode === 'signup' && pwd !== pwd2) {
+                    errEl.textContent = 'Les deux mots de passe ne correspondent pas.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                signinBtn.disabled = true;
+                signinBtn.textContent = authMode === 'signup' ? 'Création en cours...' : 'Connexion...';
+                try {
+                    if (authMode === 'signup') {
+                        await auth.createUserWithEmailAndPassword(email, pwd);
+                    } else {
+                        await auth.signInWithEmailAndPassword(email, pwd);
+                    }
+                } catch (err) {
+                    const code = (err && err.code) || '';
+                    if (code === 'auth/email-already-in-use') {
+                        setAuthMode('login');
+                        errEl.textContent = 'Ton compte existe déjà ! Entre ton mot de passe dans Connexion (ou clique sur Mot de passe oublié).';
+                    } else if (code === 'auth/weak-password') {
+                        errEl.textContent = 'Mot de passe trop court (minimum 6 caractères).';
+                    } else {
+                        errEl.textContent = 'Mot de passe incorrect ou compte pas encore créé — si c\'est ta première fois, clique sur « Créer mon accès ».';
+                    }
+                    errEl.classList.remove('hidden');
+                } finally {
+                    signinBtn.disabled = false;
+                    signinBtn.textContent = authMode === 'signup' ? 'Créer mon accès Manager' : 'Ouvrir Contently Manager';
+                }
+            });
+
+            document.getElementById('btn-admin-signout').addEventListener('click', function () {
+                if (unsubStats) { unsubStats(); unsubStats = null; }
+                auth.signOut();
+            });
+
+            document.getElementById('btn-toggle-anon').addEventListener('click', function () {
+                anonymousMode = !anonymousMode;
+                this.textContent = anonymousMode ? '🎭 Anonyme' : '👤 Prénoms';
+                renderDashboard();
+            });
+
+            document.getElementById('btn-toggle-theme').addEventListener('click', function () {
+                const isDark = document.documentElement.classList.toggle('dark');
+                this.textContent = isDark ? '☀️' : '🌙';
+                const tc = document.querySelector('meta[name="theme-color"]');
+                if (tc) tc.setAttribute('content', isDark ? '#16120F' : '#EFECE6');
+            });
+
+            document.getElementById('admin-search').addEventListener('input', renderDashboard);
+            document.getElementById('admin-sort').addEventListener('change', renderDashboard);
+
+            auth.onAuthStateChanged(function (user) {
+                const isAdmin = Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL);
+                document.getElementById('admin-login-screen').classList.toggle('hidden', isAdmin);
+                document.getElementById('admin-dashboard').classList.toggle('hidden', !isAdmin);
+                if (isAdmin) {
+                    startStatsListener();
+                } else if (user) {
+                    auth.signOut();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
