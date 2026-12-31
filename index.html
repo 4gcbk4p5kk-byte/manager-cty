@@ -600,6 +600,7 @@ match /glowbag_stats/{userId} {
 
             function isOwnAdminDoc(u) {
                 if (!u) return false;
+                if (u.isTestAccount) return false;
                 return Boolean(u.isCreatorMain);
             }
 
@@ -892,16 +893,18 @@ match /glowbag_stats/{userId} {
                         }
                     });
                 } else if (action === 'toggle-main') {
-                    const nextVal = !u.isCreatorMain;
+                    const nextVal = !isOwnAdminDoc(u);
                     patchUserSessionDoc(activeApp, u.id, {
                         isCreatorMain: nextVal,
+                        isAdminAccount: nextVal,
                         isTestAccount: nextVal ? false : Boolean(u.isTestAccount)
                     }, nextVal ? `👑 ${label} défini comme ton compte principal (protégé) ✓` : `Protection retirée pour ${label} ✓`);
                 } else if (action === 'toggle-test') {
                     const nextTest = !u.isTestAccount;
                     patchUserSessionDoc(activeApp, u.id, {
                         isTestAccount: nextTest,
-                        isCreatorMain: nextTest ? false : Boolean(u.isCreatorMain)
+                        isCreatorMain: nextTest ? false : Boolean(u.isCreatorMain),
+                        isAdminAccount: nextTest ? false : Boolean(u.isCreatorMain)
                     }, nextTest ? `🧪 ${label} marqué comme compte test ✓` : `Badge test retiré pour ${label} ✓`);
                 } else if (action === 'remove') {
                     if (isOwnAdminDoc(u)) { showToast('Impossible de retirer ton propre compte'); return; }
@@ -1017,6 +1020,7 @@ match /glowbag_stats/{userId} {
                             <span class="px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px] font-extrabold">👑 Admin • Créatrice protégée</span>
                             <button type="button" data-sess-act="reload" data-uid="${idAttr}" class="px-3 py-1.5 rounded-full pill text-[11px] font-bold">🔄 Forcer MàJ</button>
                             <button type="button" data-sess-act="note" data-uid="${idAttr}" class="px-3 py-1.5 rounded-full pill text-[11px] font-bold">📝 Note</button>
+                            <button type="button" data-sess-act="toggle-test" data-uid="${idAttr}" class="px-2.5 py-1.5 rounded-full pill text-[11px] font-bold" title="Basculer ce compte en compte test">🧪 Test</button>
                             <button type="button" data-sess-act="toggle-main" data-uid="${idAttr}" class="px-2.5 py-1.5 rounded-full pill text-[11px] font-bold opacity-70 hover:opacity-100" title="Retirer la protection compte principal">✕ Prot.</button>
                         </div>`;
                 }
@@ -1110,6 +1114,7 @@ match /glowbag_stats/{userId} {
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <h3 class="text-xl font-extrabold truncate">${escapeHtml(nameLabel)}</h3>
                                     ${statusPillHtml(status)}
+                                    ${u.isTestAccount ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-[10px] font-extrabold">🧪 Compte Test</span>' : (isOwnAdminDoc(u) ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-extrabold">👑 Créatrice</span>' : '')}
                                 </div>
                                 ${u.adminNote ? `<p class="text-xs font-bold accent-text mt-0.5">📝 ${escapeHtml(u.adminNote)}</p>` : ''}
                                 <p class="text-xs opacity-70 mt-0.5">Dernière activité : <strong>${escapeHtml(formatRelative(u.lastActiveAt))}</strong> (${escapeHtml(formatExactDateTime(u.lastActiveAt))})</p>
@@ -1206,7 +1211,7 @@ match /glowbag_stats/{userId} {
                                         <div class="flex items-center gap-2 flex-wrap">
                                             <button type="button" data-open-person="${escapeHtml(u.id)}" class="text-sm font-extrabold hover:underline truncate">${escapeHtml(nameLabel)}</button>
                                             ${statusPillHtml(st)}
-                                            ${u.isTestAccount ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300">🧪 Test</span>' : ''}
+                                            ${u.isTestAccount ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300">🧪 Test</span>' : (isOwnAdminDoc(u) ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">👑 Créatrice</span>' : '')}
                                             <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isUpToDate ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'}">v${escapeHtml(u.appVersion || '?')}</span>
                                         </div>
                                         <p class="text-[11px] opacity-70 mt-0.5">
@@ -1315,6 +1320,7 @@ match /glowbag_stats/{userId} {
                                     <div class="flex items-center gap-2 min-w-0">
                                         ${statusDotHtml(st)}
                                         <span class="text-sm font-extrabold truncate">${escapeHtml(nameLabel)}</span>
+                                        ${u.isTestAccount ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 shrink-0">🧪 Test</span>' : (isOwnAdminDoc(u) ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 shrink-0">👑</span>' : '')}
                                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-current/10 shrink-0">v${escapeHtml(u.appVersion || '?')}</span>
                                         ${u.sessionBlocked ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400">🚫</span>' : ''}
                                     </div>
@@ -1362,7 +1368,7 @@ match /glowbag_stats/{userId} {
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     ${statusDotHtml(st)}
                                     <div class="min-w-0">
-                                        <div class="text-sm font-extrabold truncate">${escapeHtml(nameLabel)}${u.adminNote ? ' <span class="text-[10px] accent-text font-bold">• ' + escapeHtml(u.adminNote) + '</span>' : ''}</div>
+                                        <div class="text-sm font-extrabold truncate">${escapeHtml(nameLabel)}${u.isTestAccount ? ' <span class="text-[10px] text-violet-300 font-extrabold">🧪</span>' : (isOwnAdminDoc(u) ? ' <span class="text-[10px] text-amber-300 font-extrabold">👑</span>' : '')}${u.adminNote ? ' <span class="text-[10px] accent-text font-bold">• ' + escapeHtml(u.adminNote) + '</span>' : ''}</div>
                                         <div class="text-[11px] opacity-65 truncate">${subLine}</div>
                                     </div>
                                 </div>
